@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Bhumi Score — What could you actually own?</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+  :root{
+    --canvas: #FCFCFA;
+    --card: #FFFFFF;
+    --canvas-alt: #F3F0EA;
+    --ink: #1C1A17;
+    --ink-soft: #6B6560;
+    --ink-faint: #A39D95;
+    --anchor: #12433D;
+    --anchor-bright: #1B5C53;
+    --accent: #C4502B;
+    --accent-soft: rgba(196,80,43,0.08);
+    --gold: #C79A3D;
+    --gold-soft: rgba(199,154,61,0.12);
+    --green: #3F7A45;
+    --green-soft: rgba(63,122,69,0.10);
+    --line: rgba(28,26,23,0.12);
+    --line-soft: rgba(28,26,23,0.07);
+    --shadow: 0 1px 2px rgba(28,26,23,0.04), 0 8px 24px rgba(28,26,23,0.06);
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .display{ font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif; }
+  .mono{ font-family: 'JetBrains Mono', monospace; }
+
+  .wrap{ max-width: 480px; margin: 0 auto; padding: 24px 20px 56px; }
+
+  /* ===== PROGRESS ===== */
+  .progress{ display:flex; gap:6px; margin-bottom: 28px; }
+  .progress .seg{ flex:1; height:4px; border-radius:2px; background: var(--line); overflow:hidden; }
+  .progress .seg::after{ content:""; display:block; height:100%; width:0%; background: var(--anchor); transition: width 0.3s ease; }
+  .progress .seg.done::after{ width:100%; }
+  .progress .seg.active::after{ width:100%; }
+
+  .eyebrow{
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 10px;
+  }
+  h1.headline{
+    font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 30px;
+    line-height: 1.15; margin: 0 0 10px; color: var(--ink); letter-spacing: -0.01em;
+  }
+  p.subhead{ font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 26px; }
+
+  /* ===== SCREENS ===== */
+  .screen{ display:none; }
+  .screen.active{ display:block; animation: rise 0.35s ease; }
+  @keyframes rise{ from{ opacity:0; transform: translateY(8px);} to{ opacity:1; transform: translateY(0);} }
+
+  /* ===== FIELDS ===== */
+  .field{ margin-bottom: 20px; }
+  .field label{
+    display:block; font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 7px;
+  }
+  .field .hint{ font-size: 12px; color: var(--ink-faint); margin-top: 6px; line-height:1.4; }
+  .prefix-field{ position: relative; }
+  .prefix-field .currency{
+    position:absolute; left:16px; top:50%; transform:translateY(-50%);
+    color: var(--ink-faint); font-size: 16px; font-family:'JetBrains Mono',monospace; pointer-events:none;
+  }
+  input[type="number"], input[type="text"]{
+    width: 100%; background: var(--card); border: 1.5px solid var(--line);
+    color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 16.5px; font-weight: 600;
+    padding: 14px 16px 14px 34px; border-radius: 12px; outline: none; transition: border-color 0.15s;
+  }
+  input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button{ opacity:0.4; }
+  input:focus{ border-color: var(--anchor); }
+  input::placeholder{ color: var(--ink-faint); font-weight: 500; }
+
+  /* ===== PILLS ===== */
+  .pillgroup{ display:flex; flex-wrap:wrap; gap: 8px; }
+  .pill{
+    flex: 1 1 auto; min-width: 56px; text-align:center; padding: 12px 10px;
+    border: 1.5px solid var(--line); border-radius: 12px; font-size: 13.5px; font-weight:600;
+    cursor: pointer; transition: all 0.12s; color: var(--ink-soft); background: var(--card);
+  }
+  .pill:hover{ border-color: var(--anchor); }
+  .pill.active{ background: var(--anchor); color: #fff; border-color: var(--anchor); }
+  .pill[data-area]{ flex-basis: 30%; font-size: 12.5px; }
+
+  .toggle-row{ display:flex; gap:8px; }
+  .toggle-row .pill{ flex:1; }
+
+  /* ===== BUTTONS ===== */
+  .btn-row{ display:flex; gap:10px; margin-top: 30px; }
+  button.primary{
+    flex:1; padding: 16px; border:none; border-radius: 14px; background: var(--anchor);
+    color:#fff; font-family:'Plus Jakarta Sans',sans-serif; font-size: 15px; font-weight:700;
+    cursor:pointer; transition: background 0.15s, transform 0.1s;
+  }
+  button.primary:hover{ background: var(--anchor-bright); }
+  button.primary:active{ transform: translateY(1px); }
+  button.ghost{
+    padding: 16px 18px; border: 1.5px solid var(--line); border-radius: 14px; background: transparent;
+    color: var(--ink-soft); font-family:'Plus Jakarta Sans',sans-serif; font-size: 15px; font-weight:600; cursor:pointer;
+  }
+
+  .privacy-note{
+    display:flex; align-items:flex-start; gap:8px; margin-top: 22px; padding: 12px 14px;
+    background: var(--canvas-alt); border-radius: 12px; font-size: 12px; color: var(--ink-soft); line-height:1.5;
+  }
+
+  /* ===== SPOUSE TOGGLE REVEAL ===== */
+  #spouse-income-field{ display:none; margin-top: 12px; }
+  #spouse-income-field.show{ display:block; }
+
+  /* ===== RESULTS ===== */
+  .result-headline{ font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:24px; margin: 0 0 4px; }
+  .result-sub{ font-size: 13.5px; color: var(--ink-soft); margin: 0 0 18px; }
+
+  .stat-bar{ display:flex; gap:10px; margin-bottom: 18px; }
+  .stat{ flex:1; text-align:center; padding: 12px 6px; border-radius:12px; background: var(--canvas-alt); }
+  .stat .n{ font-family:'Bricolage Grotesque',sans-serif; font-size:22px; font-weight:700; display:block; }
+  .stat .l{ font-size:10.5px; color: var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em; }
+  .stat.cash .n{ color: var(--green); }
+  .stat.mortgage .n{ color: var(--gold); }
+  .stat.notyet .n{ color: var(--ink-faint); }
+
+  .warn-banner{
+    display:flex; align-items:center; gap:10px; padding: 12px 14px; margin-bottom: 18px;
+    background: var(--accent-soft); border: 1px solid rgba(196,80,43,0.25); border-radius: 12px;
+    cursor:pointer; font-size: 12.5px; color: var(--ink);
+  }
+  .warn-banner .chev{ margin-left:auto; color: var(--accent); font-size:11px; flex-shrink:0; }
+  .warn-detail{ display:none; padding: 0 14px 14px; margin-top:-10px; margin-bottom:18px; font-size:12.5px; line-height:1.55; color: var(--ink-soft); background: var(--accent-soft); border-radius: 0 0 12px 12px; }
+  .warn-detail.show{ display:block; }
+
+  /* ===== FLAT CARD ===== */
+  .flat-card{
+    background: var(--card); border: 1px solid var(--line-soft); border-radius: 16px;
+    padding: 16px 16px 14px; margin-bottom: 12px; box-shadow: var(--shadow); cursor:pointer;
+  }
+  .flat-card-head{ display:flex; align-items:flex-start; gap:12px; }
+  .door-icon{ flex-shrink:0; width:34px; height:34px; }
+  .flat-title{ font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:16.5px; }
+  .flat-meta{ font-size:12px; color: var(--ink-soft); margin-top:2px; }
+  .flat-price-block{ margin-left:auto; text-align:right; }
+  .flat-price{ font-family:'JetBrains Mono',monospace; font-weight:600; font-size:15px; }
+  .flat-price-note{ font-size:10px; color: var(--ink-faint); }
+
+  .badge{
+    display:inline-block; font-size:11px; font-weight:700; padding:5px 10px; border-radius:8px;
+    margin-top:10px; letter-spacing:0.01em;
+  }
+  .badge.cash{ background: var(--green-soft); color: var(--green); }
+  .badge.mortgage{ background: var(--gold-soft); color: var(--gold); }
+  .badge.notyet{ background: var(--line-soft); color: var(--ink-faint); }
+  .badge.blocked{ background: var(--accent-soft); color: var(--accent); }
+  .badge.warn{ background: var(--accent-soft); color: var(--accent); margin-left:6px; }
+
+  .flat-detail{ display:none; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
+  .flat-card.expanded .flat-detail{ display:block; }
+  .why-line{ font-size:13px; line-height:1.5; color: var(--ink); margin-bottom:10px; }
+  .next-step-line{ font-size:12px; line-height:1.5; padding:10px 12px; border-radius:10px; background: var(--canvas-alt); color: var(--ink-soft); margin-bottom:8px; }
+  .detail-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .d-label{ font-size:9.5px; text-transform:uppercase; letter-spacing:0.04em; color: var(--ink-faint); }
+  .d-value{ font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600; margin-top:2px; }
+  .source-line{ font-size:10px; color: var(--ink-faint); margin-top:10px; }
+  .expand-hint{ font-size:10.5px; color: var(--ink-faint); margin-top:8px; }
+
+  .footer-links{ text-align:center; margin-top: 24px; }
+  .footer-links a{ font-size:12px; color: var(--ink-soft); text-decoration:underline; cursor:pointer; margin: 0 10px; }
+  .methodology{ display:none; margin-top:16px; padding:16px; background: var(--canvas-alt); border-radius:14px; font-size:12px; line-height:1.6; color: var(--ink-soft); }
+  .methodology.show{ display:block; }
+  .methodology b{ color: var(--ink); }
+
+  #js-error{ display:none; margin:16px 0; padding:14px; background: var(--accent-soft); border-radius:12px; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="progress">
+    <div class="seg active" id="seg-1"></div>
+    <div class="seg" id="seg-2"></div>
+    <div class="seg" id="seg-3"></div>
+  </div>
+
+  <div id="js-error"></div>
+
+  <!-- SCREEN 1 — financial basics -->
+  <section class="screen active" id="screen-1">
+    <div class="eyebrow">Bhumi Score</div>
+    <h1 class="headline">What could you actually own?</h1>
+    <p class="subhead">Income is what we need to start — everything else here sharpens the answer.</p>
+
+    <div class="field">
+      <label for="income">Monthly household income</label>
+      <div class="prefix-field"><span class="currency">৳</span>
+        <input type="number" id="income" placeholder="45,000" min="0" step="1000">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="savings">Savings for down payment</label>
+      <div class="prefix-field"><span class="currency">৳</span>
+        <input type="number" id="savings" placeholder="6,00,000" min="0" step="10000">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="debt">Existing monthly debt <span style="font-weight:400;color:var(--ink-faint);">(optional)</span></label>
+      <div class="prefix-field"><span class="currency">৳</span>
+        <input type="number" id="debt" placeholder="0" min="0" step="500">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="currentRent">What you pay in rent now <span style="font-weight:400;color:var(--ink-faint);">(optional)</span></label>
+      <div class="prefix-field"><span class="currency">৳</span>
+        <input type="number" id="currentRent" placeholder="18,000" min="0" step="500">
+      </div>
+    </div>
+
+    <div class="privacy-note">🔒 Stays on your phone. Nothing you type is sent anywhere.</div>
+
+    <div class="btn-row">
+      <button class="primary" id="to-screen-2">Continue</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 — preferences -->
+  <section class="screen" id="screen-2">
+    <div class="eyebrow">A few more details</div>
+    <h1 class="headline">Let's narrow it down</h1>
+    <p class="subhead">Optional — skip anything you're not sure about yet.</p>
+
+    <div class="field">
+      <label>Does a spouse or co-applicant also earn?</label>
+      <div class="toggle-row" id="spouse-toggle" role="radiogroup">
+        <div class="pill active" data-spouse="no">No</div>
+        <div class="pill" data-spouse="yes">Yes</div>
+      </div>
+      <div id="spouse-income-field">
+        <div class="prefix-field"><span class="currency">৳</span>
+          <input type="number" id="spouseIncome" placeholder="Their monthly income" min="0" step="1000">
+        </div>
+        <div class="hint">A bank will still want each income documented separately — this just sharpens what you see here.</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="age">Your age <span style="font-weight:400;color:var(--ink-faint);">(optional)</span></label>
+      <input type="number" id="age" placeholder="32" min="18" max="100" step="1">
+      <div class="hint">Banks cap loan tenure at a maximum borrower age — this changes your real EMI. Leave blank if you'd rather not say and we'll assume the full term.</div>
+    </div>
+
+    <div class="field">
+      <label>Bedrooms</label>
+      <div class="pillgroup" id="bed-pills">
+        <div class="pill active" data-beds="all">Any</div>
+        <div class="pill" data-beds="2">2 bed</div>
+        <div class="pill" data-beds="3">3 bed</div>
+        <div class="pill" data-beds="4">4 bed</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Area</label>
+      <div class="pillgroup" id="area-pills"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="ghost" id="to-screen-1">Back</button>
+      <button class="primary" id="to-screen-3">Show me flats</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3 — results -->
+  <section class="screen" id="screen-3">
+    <div class="eyebrow">Your matches</div>
+    <h1 class="result-headline" id="result-headline">—</h1>
+    <p class="result-sub" id="result-sub"></p>
+
+    <div id="results-body"></div>
+
+    <div class="footer-links">
+      <a id="edit-numbers">Edit your numbers</a>
+      <a id="show-methodology">How we calculate this</a>
+    </div>
+    <div class="methodology" id="methodology-box"></div>
+  </section>
+
+</div>
+
+<script>
+try {
+
+/* ================================================================
+   CALCULATION CORE — injected verbatim from ../calc-core.js, which is
+   itself extracted verbatim from code/v20.html. Do not hand-edit the
+   functions between the markers below; re-run the injection instead
+   (see EXTRACTION.md) so this can never silently drift from the
+   version that was actually tested 2,475 ways.
+   ================================================================ */
+/* CALC_CORE_START */
+// Pure calculation logic extracted verbatim from code/v20.html — no DOM, no UI wiring.
+// Lives outside test/ deliberately: Node's default test-runner discovery sweeps up any
+// .js file directly inside a directory named test/, and this file has no test() calls of
+// its own — it would show up as a vacuous, unlabeled 12th "passing test" otherwise.
+// If code/v20.html's calculation functions change, re-run the extraction commands
+// documented in EXTRACTION.md and re-diff before trusting this file again.
+'use strict';
+
+const ANNUAL_RATE = 0.105;
+const STRESS_RATE = ANNUAL_RATE + 0.02;
+const MAX_TENURE_YR = 20;
+const SALARIED_MAX_AGE = 60;
+function maxDSRForIncome(income){
+  const LOW_ANCHOR_INCOME = 40000,  LOW_ANCHOR_DBR = 0.45;
+  const HIGH_ANCHOR_INCOME = 300000, HIGH_ANCHOR_DBR = 0.60;
+  if (income < LOW_ANCHOR_INCOME) return 0.40;   // v20: strict < — income AT the anchor must reach the curve, not the floor
+  if (income >= HIGH_ANCHOR_INCOME) return HIGH_ANCHOR_DBR; // above highest confirmed anchor — ceiling
+  const t = (income - LOW_ANCHOR_INCOME) / (HIGH_ANCHOR_INCOME - LOW_ANCHOR_INCOME);
+  return LOW_ANCHOR_DBR + t * (HIGH_ANCHOR_DBR - LOW_ANCHOR_DBR);
+}
+const MAX_LTV = 0.75;
+const MIN_LOAN_SIZE = 500000;
+const NON_VAT_CLOSING = 0.05;
+const VAT_SMALL = 0.02;
+const VAT_LARGE = 0.045;
+const VAT_THRESHOLD = 1600;
+function closingCostRate(sqft){
+  return NON_VAT_CLOSING + (sqft > VAT_THRESHOLD ? VAT_LARGE : VAT_SMALL);
+  // Returns 0.07 for small flats, 0.095 for large ones
+}
+function monthlyEMIFactor(annualRate, years){
+  const r = annualRate / 12;
+  const n = years * 12;
+  return (r * Math.pow(1+r, n)) / (Math.pow(1+r, n) - 1);
+}
+function maxLoanFromEMI(emi, annualRate, years){
+  if (emi <= 0 || years <= 0) return 0;
+  return emi / monthlyEMIFactor(annualRate, years);
+}
+function effectiveTenure(age){
+  if (!age || age <= 0) return MAX_TENURE_YR;
+  const yearsToCeiling = SALARIED_MAX_AGE - age;
+  return Math.max(3, Math.min(MAX_TENURE_YR, yearsToCeiling)); // 3yr is Jamuna's published floor
+}
+const AREA_NAMES = {
+  mirpur1: "Mirpur 1", mirpur2: "Mirpur 2", mirpur10: "Mirpur 10",
+  mirpur13: "Mirpur 13", section12: "Section 12", pallabi: "Pallabi"
+};
+const LISTINGS = [
+  { id:"m1",  area:"mirpur1",   sqft:630,  beds:2, price:5500,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m2",  area:"mirpur1",   sqft:650,  beds:2, price:5000,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m3",  area:"mirpur1",   sqft:1700, beds:3, price:5846,  status:"ready", src:"bdhousing.com, individual seller, Apr 2026" },
+  { id:"m4",  area:"mirpur2",   sqft:950,  beds:3, price:5500,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m5",  area:"mirpur10",  sqft:1200, beds:3, price:5850,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m6",  area:"mirpur10",  sqft:1330, beds:3, price:4360,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m7",  area:"mirpur10",  sqft:2100, beds:4, price:7450,  status:"ready", src:"bdhousing.com, real estate company, May 2026" },
+  // m8 (Mirpur 10, 1226 sqft, 3 bed, ৳10,000/sqft, bdhousing.com individual seller, Apr 2026)
+  // EXCLUDED — more than 2x the area's other listings, no broker attribution. Kept here,
+  // commented, not deleted, so it can be reinstated if independently verified.
+  { id:"m9",  area:"mirpur13",  sqft:1553, beds:3, price:8664,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m10", area:"mirpur13",  sqft:1265, beds:3, price:8600,  status:"ready", src:"bdhousing.com, individual seller, May 2026" },
+  { id:"m11", area:"section12", sqft:700,  beds:2, price:5000,  status:"ready", src:"bproperty.com, 2026" },
+  { id:"m12", area:"pallabi",   sqft:820,  beds:2, price:3659,  status:"ready", src:"bproperty.com, 2026" },
+];
+function evaluateFlat(listing, income, savings, debt, age, monthlySaving, monthlyRent){
+  const price = listing.sqft * listing.price; // listing.price is ৳/sqft; total flat price
+  const costRate = closingCostRate(listing.sqft);
+  const closingCosts = price * costRate;
+  const vatRate = listing.sqft > VAT_THRESHOLD ? VAT_LARGE : VAT_SMALL;
+  const totalCashPrice = price + closingCosts;
+
+  // --- Cash-now check: no loan involved at all ---
+  const cashNow = savings >= totalCashPrice;
+
+  // --- Mortgage-ready check ---
+  const tenure = effectiveTenure(age);
+  const yearsToCeiling = age ? (SALARIED_MAX_AGE - age) : null;
+  const tooOldForAnyTerm = yearsToCeiling !== null && yearsToCeiling <= 0;
+  const thinTenureWindow = yearsToCeiling !== null && yearsToCeiling > 0 && yearsToCeiling < 3;
+
+  const appliedDSR = maxDSRForIncome(income);
+  const disposableForEMI = Math.max(0, income * appliedDSR - debt);
+  const maxLoanByIncome = maxLoanFromEMI(disposableForEMI, ANNUAL_RATE, tenure);
+  const maxLoanByLTV = price * MAX_LTV; // bank won't lend above 75% of price regardless of income
+
+  // A buyer doesn't have to borrow the maximum the bank would allow — they can choose to put
+  // more down and borrow less, as long as their income can service whatever loan they DO take.
+  // The correct loan size to test is the SMALLER of what income can service and what LTV allows,
+  // not always the LTV-maximum 75% loan. Testing only the 75% case was the bug: it wrongly
+  // failed savings-rich, income-modest buyers who could easily afford a smaller loan.
+  const loanTheyWouldTake = Math.min(maxLoanByIncome, maxLoanByLTV);
+  const downPaymentNeeded = price - loanTheyWouldTake;
+  const requiredDownPlusClosing = downPaymentNeeded + closingCosts; // cash buyer must bring
+
+  const requiredLoan = loanTheyWouldTake; // kept under this name for the detail-view display
+  // NOTE for future listings: if a flat this cheap is ever added that 75%-LTV alone is below
+  // MIN_LOAN_SIZE (roughly under ~৳6.67 lakh total price), loanIsBankable could read false for
+  // an income-rich buyer too. None of the current 11 real listings are this cheap, so the
+  // "income"/"both" constraint labels below safely assume income, not LTV, is the cause —
+  // revisit this assumption if a sub-৳7 lakh listing is added to the dataset.
+  const loanIsBankable = loanTheyWouldTake >= MIN_LOAN_SIZE;
+  const cashCoversDownAndClosing = savings >= requiredDownPlusClosing;
+
+  const mortgageReady = !tooOldForAnyTerm && loanIsBankable && cashCoversDownAndClosing;
+
+  // --- Floating-rate stress test ---
+  // Most BD home loans are floating, tied to Bangladesh Bank's SMART benchmark plus a bank
+  // margin — the rate is not fixed for 20 years just because the bank quotes 10.5% today.
+  // This checks: if THIS exact loan repriced upward by the stress margin, would the new EMI
+  // still fit inside what the buyer's income can service at the DSR cap? A buyer who is
+  // mortgage-ready today but fails this check is one rate cycle away from real payment stress —
+  // worth knowing before signing, not worth treating as a reason to say "not yet" outright.
+  let emiAtCurrentRate = null, emiAtStressRate = null, survivesRateStress = null;
+  if (mortgageReady && loanTheyWouldTake > 0) {
+    const r1 = ANNUAL_RATE / 12, n1 = tenure * 12;
+    emiAtCurrentRate = loanTheyWouldTake * (r1 * Math.pow(1+r1, n1)) / (Math.pow(1+r1, n1) - 1);
+    const r2 = STRESS_RATE / 12;
+    emiAtStressRate = loanTheyWouldTake * (r2 * Math.pow(1+r2, n1)) / (Math.pow(1+r2, n1) - 1);
+    survivesRateStress = emiAtStressRate <= disposableForEMI;
+  }
+
+  // Separate, intentionally-distinct field: what an EMI on this flat would look like even when
+  // the buyer is NOT yet mortgage-ready — used only for the rent comparison's informational
+  // framing ("here's the gap you're closing"), never for the why-line or stress-test displays,
+  // which must only ever reflect a loan the buyer could actually get approved for today.
+  let hypotheticalEMI = null;
+  if (!mortgageReady && !tooOldForAnyTerm && requiredLoan > 0) {
+    const rh = ANNUAL_RATE / 12, nh = tenure * 12;
+    hypotheticalEMI = requiredLoan * (rh * Math.pow(1+rh, nh)) / (Math.pow(1+rh, nh) - 1);
+  }
+
+  // Identify the binding constraint for the "why" explanation, even when mortgageReady is false —
+  // useful for the soon/not-yet next-step guidance.
+  let constraint = null;
+  if (tooOldForAnyTerm) constraint = "age";
+  else if (!cashCoversDownAndClosing && !loanIsBankable) constraint = "both";
+  else if (!cashCoversDownAndClosing) constraint = "savings";
+  else if (!loanIsBankable) constraint = "income";
+
+  // Grounded timeline to mortgage-readiness, derived from the buyer's own stated saving rate.
+  // CRITICAL: only meaningful when SAVINGS is the actual binding constraint. If income makes
+  // the loan unbankable (constraint === "income" or "both"), no amount of additional saving
+  // will ever fix that — only higher income would. Showing a savings-based timeline in that
+  // case would be a false, specific promise the buyer could act on and be genuinely misled by.
+  // Found by deliberately constructing a low-income/adequate-savings test case, not by luck.
+  let monthsToMortgageReady = null;
+  if (!mortgageReady && !tooOldForAnyTerm && monthlySaving > 0 && constraint === "savings") {
+    const cashShortfall = Math.max(0, requiredDownPlusClosing - savings);
+    if (cashShortfall > 0) {
+      monthsToMortgageReady = Math.ceil(cashShortfall / monthlySaving);
+    }
+  }
+
+  // Grounded timeline to cash-now affordability (rarely reachable, but worth showing for context).
+  let monthsToCashReady = null;
+  if (!cashNow && monthlySaving > 0) {
+    const cashShortfall = Math.max(0, totalCashPrice - savings);
+    monthsToCashReady = Math.ceil(cashShortfall / monthlySaving);
+  }
+
+  // --- Rent comparison: the ownership case made concrete ---
+  // If the buyer tells us their current rent, we can show them exactly what they've been
+  // paying to a landlord vs. what ownership of this specific flat would have cost monthly.
+  // This is not a lecture — it's the same information your brother's family never had.
+  let rentVsEMI = null;
+  if (monthlyRent > 0 && cashNow) {
+    // Cash buyer pays no EMI at all — checked first so it always wins over the EMI comparison,
+    // even when the buyer could also technically qualify for a loan (mortgageReady=true too).
+    // A buyer who can pay outright shouldn't be shown loan framing implying they need one.
+    rentVsEMI = { rent: monthlyRent, emi: 0, diff: -monthlyRent, diffPct: 100, cashCase: true };
+  } else if (monthlyRent > 0 && emiAtCurrentRate !== null) {
+    const emiDiff = emiAtCurrentRate - monthlyRent;
+    rentVsEMI = {
+      rent: monthlyRent,
+      emi: emiAtCurrentRate,
+      diff: emiDiff,       // positive = owning costs more per month; negative = owning actually costs LESS
+      diffPct: Math.round(Math.abs(emiDiff) / monthlyRent * 100)
+    };
+  } else if (monthlyRent > 0 && hypotheticalEMI !== null) {
+    // Not yet mortgage-ready, but still informative: shows the buyer the real gap between
+    // what they pay now and what this flat's mortgage would need, without implying approval.
+    rentVsEMI = {
+      rent: monthlyRent,
+      emi: hypotheticalEMI,
+      diff: hypotheticalEMI - monthlyRent,
+      diffPct: Math.round(Math.abs(hypotheticalEMI - monthlyRent) / monthlyRent * 100),
+      hypothetical: true
+    };
+  }
+
+  // v20: costRate dropped from the return object. It's still used internally, two lines up,
+  // to compute closingCosts — but nothing in flatCardHTML or render() ever reads r.costRate;
+  // the total closing amount and the VAT rate are what's actually shown. This is the same class
+  // of thing v19's own dead-data audit was built to catch (thinTenureWindow, monthsToCashReady
+  // — both were computed and silently dropped before that audit surfaced them). This one is the
+  // opposite direction: computed, returned, still dropped, just harmlessly this time since
+  // nothing downstream ever expected it.
+  return {
+    listing, price, closingCosts, totalCashPrice, vatRate,
+    cashNow, mortgageReady, tenure, tooOldForAnyTerm, thinTenureWindow,
+    requiredLoan, requiredDownPlusClosing, maxLoanFromIncome: maxLoanByIncome, currentEMI: disposableForEMI,
+    loanIsBankable, cashCoversDownAndClosing, constraint, appliedDSR,
+    monthsToMortgageReady, monthsToCashReady,
+    emiAtCurrentRate, emiAtStressRate, survivesRateStress, hypotheticalEMI,
+    rentVsEMI,
+    // v20 fix: savingsAtEval used to be missing from this return object entirely. flatCardHTML's
+    // why-line reads r.savingsAtEval in the "savings" and "both" constraint branches — two of the
+    // four possible explanations, covering exactly the buyers whose shortfall is savings-related,
+    // not a rare case. The only reason it ever worked is that the sole caller (the calc-btn click
+    // handler) separately did `results.forEach(r => r.savingsAtEval = savings)` after the fact,
+    // every single time, as an external patch this function had no say over. That's a single
+    // point of fragility, not a fix: any future second path to flatCardHTML (a share link, a
+    // recalculate-one-field control, anything) that doesn't replicate that exact external line
+    // would silently render "৳NaN" for a very ordinary case. Found by the regression sweep,
+    // not by inspection — calling evaluateFlat() directly, the way a future caller plausibly
+    // would, produced it immediately. Since this function already receives `savings` as its own
+    // parameter, there's no reason the return object shouldn't just include it directly.
+    savingsAtEval: savings
+  };
+}
+
+// Added after the fact: this was missing from the original extraction entirely. It's pure
+// filtering/sorting logic (no DOM), so it belongs here alongside evaluateFlat — its absence
+// only surfaced when consumer/index.html tried to call it and it didn't exist. Verbatim from
+// code/v20.html.
+function evaluateAllFlats(areaKey, income, savings, debt, age, monthlySaving, statusFilter, monthlyRent){
+  const candidates = LISTINGS.filter(l => {
+    if (areaKey && areaKey !== "all" && l.area !== areaKey) return false;
+    if (statusFilter && statusFilter !== "all" && (l.status || "ready") !== statusFilter) return false;
+    return true;
+  });
+  const evaluated = candidates.map(l => evaluateFlat(l, income, savings, debt, age, monthlySaving, monthlyRent || 0));
+  evaluated.sort((a, b) => {
+    const rank = r => r.cashNow ? 0 : r.mortgageReady ? 1 : 2;
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.price - b.price; // within the same affordability tier, cheapest first
+  });
+  return evaluated;
+}
+
+
+/* CALC_CORE_END */
+
+/* ================================================================
+   WIZARD STATE + UI — new for the consumer flow. Reuses every function
+   and constant above exactly as evaluateFlat()/LISTINGS already exist;
+   nothing about the math is redefined here.
+   ================================================================ */
+const $ = (id) => document.getElementById(id);
+const state = { beds: "all", area: "all", spouse: "no" };
+
+// Area pills, built from LISTINGS the same way v20 does — single source of truth.
+const areaOrder = ["mirpur1","mirpur2","mirpur10","mirpur13","section12","pallabi"];
+(function buildAreaPills(){
+  const el = $("area-pills");
+  const all = document.createElement("div");
+  all.className = "pill active"; all.setAttribute("data-area","all"); all.textContent = "All areas";
+  all.addEventListener("click", () => selectArea("all"));
+  el.appendChild(all);
+  areaOrder.forEach(key => {
+    const div = document.createElement("div");
+    div.className = "pill"; div.setAttribute("data-area", key);
+    div.textContent = AREA_NAMES[key];
+    div.addEventListener("click", () => selectArea(key));
+    el.appendChild(div);
+  });
+})();
+function selectArea(key){
+  state.area = key;
+  document.querySelectorAll('[data-area]').forEach(p => p.classList.toggle("active", p.getAttribute("data-area")===key));
+}
+document.querySelectorAll('[data-beds]').forEach(p => {
+  p.addEventListener("click", () => {
+    state.beds = p.getAttribute("data-beds");
+    document.querySelectorAll('[data-beds]').forEach(x => x.classList.toggle("active", x===p));
+  });
+});
+document.querySelectorAll('[data-spouse]').forEach(p => {
+  p.addEventListener("click", () => {
+    state.spouse = p.getAttribute("data-spouse");
+    document.querySelectorAll('[data-spouse]').forEach(x => x.classList.toggle("active", x===p));
+    $("spouse-income-field").classList.toggle("show", state.spouse === "yes");
+  });
+});
+
+function clearErr(){ $("js-error").style.display = "none"; }
+function showErr(msg){ const e=$("js-error"); e.style.display="block"; e.textContent=msg; e.scrollIntoView({behavior:"smooth",block:"center"}); }
+
+function goTo(screenNum){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $("screen-"+screenNum).classList.add('active');
+  [1,2,3].forEach(n => {
+    const seg = $("seg-"+n);
+    seg.classList.toggle("done", n < screenNum);
+    seg.classList.toggle("active", n <= screenNum);
+  });
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+$("to-screen-2").addEventListener("click", function(){
+  clearErr();
+  const income = parseFloat($("income").value) || 0;
+  if (income <= 0){ showErr("Enter your monthly household income to continue — this is the one field we can't estimate for you."); return; }
+  if (income > PLAUSIBILITY_CAP_LOCAL){ showErr("That income looks like it might have an extra digit — please double check."); return; }
+  goTo(2);
+});
+$("to-screen-1").addEventListener("click", () => goTo(1));
+const PLAUSIBILITY_CAP_LOCAL = 5000000;
+
+$("to-screen-3").addEventListener("click", function(){
+  const income = (parseFloat($("income").value) || 0) + (state.spouse === "yes" ? (parseFloat($("spouseIncome").value) || 0) : 0);
+  const savings = parseFloat($("savings").value) || 0;
+  const debt = parseFloat($("debt").value) || 0;
+  const currentRent = parseFloat($("currentRent").value) || 0;
+  const age = parseFloat($("age").value) || 0;
+  const bedsFilter = state.beds === "all" ? "all" : parseInt(state.beds);
+
+  let results = evaluateAllFlats(state.area, income, savings, debt, age, 0, "all", currentRent);
+  if (bedsFilter !== "all") results = results.filter(r => r.listing.beds === bedsFilter);
+
+  renderResults(results);
+  goTo(3);
+});
+
+$("edit-numbers").addEventListener("click", () => goTo(1));
+$("show-methodology").addEventListener("click", function(){
+  const box = $("methodology-box");
+  box.classList.toggle("show");
+  if (box.classList.contains("show") && !box.innerHTML) {
+    box.innerHTML = "<b>DBR (Debt Burden Ratio):</b> smooth curve, 40% at or below ৳40,000/month income, rising to 60% at ৳3,00,000/month and above — anchored to Bangladesh Bank's PPG Guideline No. 15 and two independent BD-specific sources, not a flat guess.<br><br>" +
+      "<b>Rate:</b> 10.5%, representative of the current 10–14% BD home loan range. Most BD loans are floating (SMART benchmark + bank margin) — every mortgage-ready match is also stress-tested at +2 points.<br><br>" +
+      "<b>Closing costs:</b> NBR's actual VAT schedule — 2% under 1,600 sqft, 4.5% above — plus ~5% for registration, stamp duty, and local tax.<br><br>" +
+      "<b>Age ceiling:</b> 60, per Jamuna Bank Homes' published terms.<br><br>" +
+      "None of this is confirmed by your specific bank — it's a representative, sourced baseline, not a quote.";
+  }
+});
+
+function fmtTakaShort(n){
+  n = Math.round(n);
+  if (n >= 10000000) return "৳" + (n/10000000).toFixed(2).replace(/\.?0+$/,'') + " Cr";
+  if (n >= 100000) return "৳" + (n/100000).toFixed(2).replace(/\.?0+$/,'') + " L";
+  return "৳" + n.toLocaleString("en-IN");
+}
+function fmtTaka(n){ return "৳" + Math.round(n).toLocaleString("en-IN"); }
+
+function doorIcon(verdict){
+  // verdict: 'cash' (open door), 'mortgage' (key), 'notyet' (closed), 'blocked' (closed, muted)
+  // Renamed from 'state' — that shadowed the module-level wizard `state` object above (`const
+  // state = { beds, area, spouse }`). Harmless today only because this function never actually
+  // read the outer state; the moment someone extends it to need both at once, the shadow turns
+  // into a silent `undefined` (strings don't have a `.area`) rather than a loud crash.
+  const stroke = verdict==='cash' ? 'var(--green)' : verdict==='mortgage' ? 'var(--gold)' : 'var(--ink-faint)';
+  if (verdict === 'cash') {
+    return '<svg class="door-icon" viewBox="0 0 34 34" fill="none"><rect x="9" y="6" width="14" height="24" rx="1.5" stroke="'+stroke+'" stroke-width="1.6" transform="rotate(-18 9 6)"/><circle cx="12.5" cy="19" r="1.3" fill="'+stroke+'"/><path d="M4 30h26" stroke="'+stroke+'" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  if (verdict === 'mortgage') {
+    return '<svg class="door-icon" viewBox="0 0 34 34" fill="none"><rect x="9" y="4" width="13" height="26" rx="1.5" stroke="'+stroke+'" stroke-width="1.6"/><circle cx="18.5" cy="17" r="1.3" fill="'+stroke+'"/><circle cx="26" cy="24" r="3.2" stroke="'+stroke+'" stroke-width="1.6"/><path d="M28.2 26.2 L31 29" stroke="'+stroke+'" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  return '<svg class="door-icon" viewBox="0 0 34 34" fill="none"><rect x="9" y="4" width="16" height="26" rx="1.5" stroke="'+stroke+'" stroke-width="1.6"/><circle cx="20.5" cy="17" r="1.3" fill="'+stroke+'"/></svg>';
+}
+
+function flatCardHTML(r, idx){
+  const l = r.listing;
+  let badgeState = 'notyet', badgeText = 'Not yet';
+  if (r.tooOldForAnyTerm) { badgeState='blocked'; badgeText='Age limits standard terms'; }
+  else if (r.cashNow) { badgeState='cash'; badgeText='✓ Afford in cash'; }
+  else if (r.mortgageReady) { badgeState='mortgage'; badgeText='✓ Afford with mortgage'; }
+
+  let whyLine = "";
+  if (r.tooOldForAnyTerm) whyLine = "At your age, a standard salaried loan's tenure ceiling leaves too little room to amortize this.";
+  else if (r.constraint === "both") whyLine = "Even a smaller loan sized to your income ("+fmtTaka(r.maxLoanFromIncome)+") would fall below most banks' minimum, and your savings don't cover "+fmtTaka(r.requiredDownPlusClosing)+" either.";
+  else if (r.constraint === "savings") whyLine = "Your income can service this loan, but your savings fall short of the "+fmtTaka(r.requiredDownPlusClosing)+" needed for down payment + closing.";
+  else if (r.constraint === "income") whyLine = "Your savings cover the down payment, but the loan your income can service falls below most banks' minimum loan size.";
+  else if (r.mortgageReady && !r.cashNow) whyLine = fmtTaka(r.requiredDownPlusClosing)+" from savings, plus an EMI of about "+fmtTaka(r.emiAtCurrentRate!==null?r.emiAtCurrentRate:r.currentEMI)+"/month on a "+fmtTaka(r.requiredLoan)+" loan.";
+  else if (r.cashNow) whyLine = "Your savings alone cover the full price plus closing costs — no loan needed.";
+
+  let nextStep = "";
+  if (r.cashNow) nextStep = "Before transferring money: verify ownership documents and check for an existing mortgage on this flat.";
+  else if (r.mortgageReady) nextStep = "Get a written pre-approval before viewing — it locks in roughly this rate.";
+  else if (r.tooOldForAnyTerm) nextStep = "A standard loan's tenure ceiling leaves too little room here — worth asking a bank directly about other borrower categories.";
+  else if (r.constraint === "savings") nextStep = "Your income covers this loan — it's the "+fmtTaka(r.requiredDownPlusClosing)+" down payment and closing cash that's short.";
+  else if (r.constraint === "income") nextStep = "The loan your income supports falls below most banks' minimum — a co-applicant's income or a cheaper flat would close this.";
+  else if (r.constraint === "both") nextStep = "Both the loan size and the down payment are short right now — this one's further off than the others.";
+  // Fix: this used to be one message ("needs a larger loan than your current numbers
+  // support") for every not-yet case regardless of why. Actively wrong for a savings-
+  // constrained buyer, not just generic — their income already services the loan fine.
+  // Now branches on r.constraint the same way whyLine above already does.
+
+  let rentLine = "";
+  if (r.rentVsEMI) {
+    const rv = r.rentVsEMI;
+    if (rv.cashCase) {
+      rentLine = '<div class="next-step-line" style="background:var(--green-soft);">🏠 '+fmtTaka(rv.rent)+'/mo in rent now, with nothing coming back. Buying in cash ends that — no EMI, no rent, no landlord.</div>';
+    } else if (r.mortgageReady) {
+      rentLine = rv.diff <= 0
+        ? '<div class="next-step-line" style="background:var(--green-soft);">🏠 EMI here would be about '+fmtTaka(rv.emi)+'/mo — '+fmtTaka(Math.abs(rv.diff))+' less than your '+fmtTaka(rv.rent)+' rent, and it builds equity instead of disappearing.</div>'
+        : '<div class="next-step-line">🏠 EMI here would be about '+fmtTaka(rv.emi)+'/mo, '+fmtTaka(rv.diff)+' more than your '+fmtTaka(rv.rent)+' rent — but every payment builds equity that\'s yours.</div>';
+    } else if (rv.hypothetical) {
+      rentLine = '<div class="next-step-line">🏠 You pay '+fmtTaka(rv.rent)+'/mo now. This flat\'s mortgage would need about '+fmtTaka(rv.emi)+'/mo — not approved yet, but that\'s the real gap, not a guess.</div>';
+    }
+  }
+
+  let tenureWindowLine = "";
+  if (r.mortgageReady && r.thinTenureWindow) {
+    tenureWindowLine = '<div class="next-step-line" style="background:var(--gold-soft);">⚠️ You\'re within 3 years of a standard loan\'s 60-year age ceiling — the '+r.tenure+'-year term shown here may run past it. Ask the bank directly about a term past 60, or another borrower category.</div>';
+  }
+
+  return '<div class="flat-card" data-idx="'+idx+'">'+
+    '<div class="flat-card-head">'+
+      doorIcon(badgeState)+
+      '<div><div class="flat-title">'+AREA_NAMES[l.area]+' · '+l.beds+' bed</div>'+
+      '<div class="flat-meta">'+l.sqft+' sqft</div></div>'+
+      '<div class="flat-price-block"><div class="flat-price">'+fmtTakaShort(r.price)+'</div><div class="flat-price-note">+'+fmtTakaShort(r.closingCosts)+' closing</div></div>'+
+    '</div>'+
+    '<span class="badge '+badgeState+'">'+badgeText+'</span>'+
+    (r.thinTenureWindow && r.mortgageReady && !r.cashNow ? '<span class="badge warn">⚠ Tight age window</span>' : '')+
+    '<div class="expand-hint">Tap for details →</div>'+
+    '<div class="flat-detail">'+
+      '<p class="why-line">'+whyLine+'</p>'+
+      rentLine+
+      (nextStep ? '<div class="next-step-line">'+nextStep+'</div>' : '')+
+      tenureWindowLine+
+      '<div class="detail-grid">'+
+        '<div><div class="d-label">Total cash price</div><div class="d-value">'+fmtTaka(r.totalCashPrice)+'</div></div>'+
+        '<div><div class="d-label">Down + closing</div><div class="d-value">'+fmtTaka(r.requiredDownPlusClosing)+'</div></div>'+
+      '</div>'+
+      '<div class="source-line">Source: '+l.src+' · Listing '+l.id+' · ⚠️ RAJUK approval status not confirmed for this listing — ask the seller directly.</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderResults(results){
+  const cashCount = results.filter(r=>r.cashNow).length;
+  const mortgageCount = results.filter(r=>!r.cashNow && r.mortgageReady).length;
+  const notYetCount = results.length - cashCount - mortgageCount;
+
+  $("result-headline").textContent = results.length + (results.length===1 ? " flat matches" : " flats match") + " your numbers";
+  $("result-sub").textContent = results.length ? "Tap any card for the full breakdown." : "Try \"Any\" bedrooms or \"All areas\" — the pilot dataset is still small.";
+
+  const body = $("results-body");
+  if (results.length === 0) { body.innerHTML = ""; return; }
+
+  body.innerHTML =
+    '<div class="stat-bar">'+
+      '<div class="stat cash"><span class="n">'+cashCount+'</span><span class="l">Cash</span></div>'+
+      '<div class="stat mortgage"><span class="n">'+mortgageCount+'</span><span class="l">Mortgage</span></div>'+
+      '<div class="stat notyet"><span class="n">'+notYetCount+'</span><span class="l">Not yet</span></div>'+
+    '</div>'+
+    '<div class="warn-banner" id="rajuk-banner">⚠️ Before trusting any badge below — a real risk most calculators ignore <span class="chev">▾</span></div>'+
+    '<div class="warn-detail" id="rajuk-detail">A RAJUK survey found roughly 95% of buildings in Mirpur were constructed in violation of their approved design. Unapproved buildings cannot get bank financing or be legally registered, no matter how good your numbers are. This tool checks your finances, not the building\'s paperwork — always verify the approved plan and occupancy certificate before paying anything.</div>'+
+    results.map((r,i) => flatCardHTML(r,i)).join("");
+
+  $("rajuk-banner").addEventListener("click", () => $("rajuk-detail").classList.toggle("show"));
+  body.querySelectorAll('.flat-card').forEach(card => {
+    card.addEventListener("click", () => card.classList.toggle("expanded"));
+  });
+}
+
+} catch (err) {
+  const e = document.getElementById("js-error");
+  if (e) { e.style.display = "block"; e.textContent = "Something didn't load correctly (" + (err && err.message ? err.message : "unknown error") + "). Your inputs are safe — try refreshing."; }
+  console.error("Bhumi Score consumer error:", err);
+}
+</script>
+</body>
+</html>
